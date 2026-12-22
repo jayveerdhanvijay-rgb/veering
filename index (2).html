@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>VEERING — Universal Space Combat</title>
+<meta name="description" content="Fly your spaceship, beat bosses and answer space quizzes across 10 levels!">
+<meta property="og:type" content="website">
+<meta property="og:title" content="VEERING – Space Quiz Adventure">
+<meta property="og:description" content="Fly your spaceship, beat bosses and answer space quizzes across 10 levels!">
+<meta property="og:url" content="https://jayveerdhanvijay-rgb.github.io/veering/">
+<meta property="og:image" content="https://jayveerdhanvijay-rgb.github.io/veering/icon-512.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="VEERING is a 3D space combat shooter. You fly a fighter ship, shoot enemy squadrons and clear waves, with keyboard or touch controls on a dark starfield.">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020611;color:#eef8ff;font-family:Arial,Helvetica,sans-serif}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 5px #000}
+.panel{background:linear-gradient(135deg,rgba(5,14,31,.84),rgba(13,28,51,.58));border:1px solid #8ad9ff55;border-radius:11px;padding:9px 12px;backdrop-filter:blur(7px)}
+#logo{position:absolute;left:12px;top:12px;font-weight:900;letter-spacing:3px;font-size:20px}
+#mission{position:absolute;left:50%;top:12px;transform:translateX(-50%);text-align:center;min-width:190px;font-size:12px}
+#mission strong{display:block;font-size:14px;letter-spacing:1px;margin-bottom:4px}
+#stats{position:absolute;right:12px;top:12px;text-align:right;font-size:12px;line-height:1.65}
+#objective{position:absolute;top:78px;left:50%;transform:translateX(-50%);font-size:12px;text-align:center;white-space:nowrap}
+#bottom{position:absolute;left:12px;bottom:12px;font-size:11px;line-height:1.5}
+#pause{position:absolute;right:12px;top:95px;pointer-events:auto}
+button{font-weight:bold;border:1px solid #bcecff99;background:rgba(9,29,49,.78);color:#fff;border-radius:10px;padding:10px 14px;touch-action:none}
+#touch{position:fixed;inset:0;pointer-events:none}
+#stick{position:absolute;left:18px;bottom:20px;width:116px;height:116px;border-radius:50%;border:1px solid #c5efff88;background:#0a203a88;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:48px;height:48px;left:33px;top:33px;border-radius:50%;background:#9bdfff88;border:1px solid #eaffff}
+.action{position:absolute;right:18px;width:65px;height:65px;border-radius:50%;pointer-events:auto;touch-action:none;font-size:11px}
+#fire{bottom:28px;background:#174f75cc}#boost{bottom:105px}#rollL{right:93px;bottom:28px;width:52px;height:52px}#rollR{right:93px;bottom:91px;width:52px;height:52px}
+#modal{position:fixed;inset:0;display:none;place-items:center;background:#000b;z-index:4;padding:18px}
+#modalBox{max-height:92vh;overflow:auto;width:min(420px,100%);padding:23px;border:1px solid #8edbff88;border-radius:16px;background:#071629;text-align:center}
+#modal h2{letter-spacing:2px}#modalBox button{display:block;width:100%;margin-top:8px}#modalBox input{width:100%;padding:10px;border-radius:8px;margin:6px 0;font-size:16px}
+#modal p{color:#c9dbea;line-height:1.5}
+@media(max-width:849px){#bottom,#mission{display:none}#logo{font-size:16px}#objective{top:48px;left:12px;transform:none}#pause{top:125px}}
+@media(pointer:fine){#touch{display:none}#bottom{font-size:12px}}
+#face{position:absolute;left:10px;top:10px;border:2px solid #3f9bff;border-radius:10px;background:#0b2350;line-height:0}
+#stats{left:66px;right:auto;top:10px;text-align:left;width:150px;line-height:1.4}.bar{height:8px;background:#0008;border-radius:4px;margin:2px 0}.bar i{display:block;height:100%;width:100%;background:#35e05a;border-radius:4px}.bar.b i{background:#35c8ff}
+#pause{top:10px!important;right:10px!important}#radar{position:absolute;right:10px;top:58px;border-radius:50%;background:#06183acc;border:2px solid #3f9bff}
+#objective{top:100px!important;left:10px!important;transform:none!important}#mission{top:160px}
+#stick{border:2px solid #4aa8ff;background:#0b2a5a77}.action{border:2px solid #4aa8ff;background:#0b2a5acc!important;font-size:24px!important;box-shadow:0 0 12px #2b8cff88}
+#face{display:none}#radar{left:8px!important;right:auto!important;top:8px!important}#stats{left:108px!important;width:125px!important}
+#mission{display:block!important;left:auto!important;right:8px;top:8px!important;transform:none!important;min-width:0!important;max-width:140px;font-size:10px!important}
+#pause{top:68px!important;right:8px!important}#fire::after,#boost::after{display:block;font-size:10px}#fire::after{content:'Shoot'}#boost::after{content:'Boost'}
+#stick,#rollL,#rollR{display:none}#left,#right{bottom:28px;right:auto}#left{left:16px}#right{left:96px}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}button{touch-action:none}#modalBox button{touch-action:manipulation}input{-webkit-user-select:text;user-select:text}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div id="face"><svg viewBox="0 0 40 40" width="46" height="46"><circle cx="20" cy="23" r="12" fill="#c98d66"/><path d="M7 20L9 7l7 3 5-7 4 6 9 0-2 11q-9-9-25 0z" fill="#15171f"/><path d="M10 21h9v5h-8zM21 21h9l-1 5h-8zM18 22h4v1h-4z" fill="#000"/><path d="M8 40q12-12 24 0z" fill="#555c6e"/></svg></div><canvas id="radar" width="90" height="90"></canvas>
+ <div id="mission" class="panel"><strong id="missionName">MISSION 01 · DEEP SPACE</strong><span id="missionLine">Clear the hostile squadron</span></div>
+ <div id="stats" class="panel">HP <span id="hull">100</span>/100<div class="bar"><i id="hpbar"></i></div><div class="bar b"><i id="shbar"></i></div><span hidden id="shield"></span>Energy <span id="energy">100</span> ⭐ <span id="score">0</span> 🪙 <span id="wallet">0</span></div>
+ <div id="objective" class="panel">HOSTILES: <b id="hostiles">3</b> · WAVE <b id="wave">1</b></div>
+ <div id="bottom" class="panel">WASD / Arrows: Fly · SPACE / Click: Fire · SHIFT: Boost · Q / E: Roll</div>
+ <button id="pause">Ⅱ</button>
+</div>
+<div id="touch">
+ <button class="action" id="left">◀</button><button class="action" id="right">▶</button><div id="stick"><div id="nub"></div></div>
+ <button class="action" id="fire">◎</button><button class="action" id="boost">⏫</button>
+ <button class="action" id="rollL">ROLL ◀</button><button class="action" id="rollR">ROLL ▶</button>
+</div>
+<div id="modal"><div id="modalBox"><h2 id="modalTitle">MISSION</h2><p id="modalText"></p><button id="modalBtn">CONTINUE</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x020611);scene.fog=new THREE.FogExp2(0x020611,.0017);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1600);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x8cbfff,0x11152e,1.25));
+const keyLight=new THREE.DirectionalLight(0xb8dfff,1.8);keyLight.position.set(-10,15,20);scene.add(keyLight);
+const starGeo=new THREE.BufferGeometry(), starPos=[];for(let i=0;i<2600;i++){starPos.push((Math.random()-.5)*1100,(Math.random()-.5)*700,(Math.random()-.5)*1100)}starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xc9e7ff,size:1.15,sizeAttenuation:true}));scene.add(stars);
+// distant nebula clouds
+for(let i=0;i<7;i++){let g=new THREE.Mesh(new THREE.SphereGeometry(70+i*9,18,14),new THREE.MeshBasicMaterial({color:[0x173b75,0x321b65,0x12516b,0x48265e][i%4],transparent:true,opacity:.075,side:THREE.BackSide}));g.position.set((Math.random()-.5)*500,(Math.random()-.5)*230,-280-i*100);scene.add(g)}
+// distant planets
+function planet(x,y,z,r,color,ring=false){let g=new THREE.Group();let m=new THREE.Mesh(new THREE.SphereGeometry(r,40,32),new THREE.MeshStandardMaterial({color,roughness:.92,metalness:.04}));g.add(m);let glow=new THREE.Mesh(new THREE.SphereGeometry(r*1.08,28,20),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.09,side:THREE.BackSide}));g.add(glow);if(ring){let q=new THREE.Mesh(new THREE.TorusGeometry(r*1.5,r*.08,8,80),new THREE.MeshStandardMaterial({color:0x9ca9cb,metalness:.5,roughness:.5}));q.rotation.x=1.25;g.add(q)}g.position.set(x,y,z);scene.add(g);return g}
+planet(-145,65,-370,46,0x8b493d,true);planet(190,-75,-540,62,0x315d91,false);planet(40,145,-700,32,0x8b77a8,true);
+// Player ship
+const ship=new THREE.Group();scene.add(ship);
+const hullMat=new THREE.MeshStandardMaterial({color:0x9eafc2,metalness:.78,roughness:.28});
+const darkMat=new THREE.MeshStandardMaterial({color:0x172638,metalness:.7,roughness:.3});
+const glowMat=new THREE.MeshStandardMaterial({color:0x36d8ff,emissive:0x079acb,emissiveIntensity:2.5,metalness:.25});
+function mesh(parent,geo,mat,pos,rot){let o=new THREE.Mesh(geo,mat);o.position.set(...pos);if(rot)o.rotation.set(...rot);parent.add(o);return o}
+const M=(c,e=0)=>new THREE.MeshStandardMaterial({color:c,metalness:.35,roughness:.5,flatShading:true,emissive:e,side:THREE.DoubleSide});
+const silver=M(0xc3cfe0),black=M(0x15171f),white=M(0xe8ebf2),skin=M(0xc98d66),blue=new THREE.MeshBasicMaterial({color:0x52c8ff,transparent:true,opacity:.85});
+function tri(pts,mat){const g=new THREE.BufferGeometry().setFromPoints(pts.map(a=>new THREE.Vector3(...a)));g.computeVertexNormals();const o=new THREE.Mesh(g,mat);ship.add(o);return o}
+mesh(ship,new THREE.CylinderGeometry(.35,1.1,5,6),silver,[0,0,-.6],[-Math.PI/2,0,0]);
+for(const k of [-1,1]){tri([[k*.8,0,-1.2],[k*5.6,-.2,2],[k*.8,0,1.8]],silver);tri([[k*1,.06,.4],[k*4.6,-.1,1.8],[k*1,.06,1.3]],darkMat);mesh(ship,new THREE.CylinderGeometry(.45,.55,1.3,12),darkMat,[k*.85,0,2],[Math.PI/2,0,0]);mesh(ship,new THREE.SphereGeometry(.38,12,8),blue,[k*.85,0,2.7]);mesh(ship,new THREE.ConeGeometry(.3,2.4,12),blue,[k*.85,0,3.9],[Math.PI/2,0,0])}
+mesh(ship,new THREE.BoxGeometry(.8,1,.5),white,[0,1,.5]);
+mesh(ship,new THREE.SphereGeometry(.42,14,10),skin,[0,1.85,.45]);
+mesh(ship,new THREE.IcosahedronGeometry(.48,0),black,[0,2.02,.55]);
+mesh(ship,new THREE.BoxGeometry(.66,.14,.1),black,[0,1.88,.05]);
+const cape=tri([[-.45,1.45,.8],[-1.1,.7,2.3],[1.1,.9,2.3],[-.45,1.45,.8],[1.1,.9,2.3],[.45,1.45,.8]],black);
+mesh(ship,new THREE.CylinderGeometry(.45,.55,1.3,12),darkMat,[0,0,2.1],[Math.PI/2,0,0]);mesh(ship,new THREE.SphereGeometry(.38,12,8),blue,[0,0,2.8]);mesh(ship,new THREE.ConeGeometry(.3,2.4,12),blue,[0,0,4],[Math.PI/2,0,0]);
+ship.scale.setScalar(.68);
+// ring station, asteroids, pickups
+const station=new THREE.Group();scene.add(station);station.position.set(48,14,-150);station.rotation.x=.25;
+mesh(station,new THREE.CylinderGeometry(3,1,44,8),silver,[0,0,0]);
+for(const [y,R] of [[10,18],[0,27],[-9,15]]){mesh(station,new THREE.TorusGeometry(R,1.6,6,40),silver,[0,y,0],[Math.PI/2,0,0]);mesh(station,new THREE.TorusGeometry(R+1.4,.35,6,40),blue,[0,y,0],[Math.PI/2,0,0])}
+const rock=M(0x5b5563),rocks=[];for(let i=0;i<28;i++){const o=mesh(scene,new THREE.DodecahedronGeometry(1+Math.random()*3,0),rock,[(i%2?1:-1)*(16+Math.random()*60),(Math.random()-.5)*60,30-Math.random()*220]);rocks.push(o)}
+const planetBig=mesh(scene,new THREE.SphereGeometry(95,48,32),M(0x3567a8,0x071a3a),[-135,-25,-230]);
+const tag=document.createElement('canvas');tag.width=512;tag.height=96;const tx=new THREE.CanvasTexture(tag),gate=new THREE.Group();scene.add(gate);gate.visible=false;
+for(const k of [-1,1]){mesh(gate,new THREE.BoxGeometry(1.2,11,1.2),silver,[k*9,0,0]);mesh(gate,new THREE.BoxGeometry(.4,9,1.4),blue,[k*9,0,0])}
+mesh(gate,new THREE.PlaneGeometry(19,3.6),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}),[0,6.5,0]);
+function label(n){const c=tag.getContext('2d');c.fillStyle='#0a2a6e';c.fillRect(0,0,512,96);c.strokeStyle='#52c8ff';c.lineWidth=10;c.strokeRect(5,5,502,86);c.fillStyle='#fff';c.font='bold 52px Arial';c.textAlign='center';c.fillText('CHECKPOINT '+n,256,66);tx.needsUpdate=true}
+const purple=mesh(scene,new THREE.SphereGeometry(24,32,24),M(0x8a52c9,0x2a0f4a),[34,48,-240]);mesh(purple,new THREE.TorusGeometry(38,2,4,60),M(0xd9a8ff,0x4a2070),[0,0,0],[1.3,.35,0]);
+const station2=station.clone();station2.position.set(-52,4,-180);station2.scale.setScalar(.8);scene.add(station2);
+const rail=M(0xc3cfe0);const lane=new THREE.Group();scene.add(lane);const asphalt=M(0x2b2f3a),yellow=M(0xffc928,0x553d00),paint=M(0xf0f4ff,0x333844),stripes=[],gold=[];
+mesh(lane,new THREE.BoxGeometry(18,.5,500),asphalt,[0,-2.6,-200]);for(const k of [-1,1])mesh(lane,new THREE.BoxGeometry(1.6,.9,500),rail,[k*9.8,-2.5,-200]);
+for(let i=0;i<30;i++){const z=40-i*10;for(const x of [-3,3])stripes.push(mesh(lane,new THREE.BoxGeometry(.25,.05,4),paint,[x,-2.3,z]));for(const x of [-8.4,8.4])stripes.push(mesh(lane,new THREE.BoxGeometry(.7,.06,5),i%2?yellow:paint,[x,-2.3,z]))}
+for(let i=0;i<10;i++)gold.push(mesh(scene,new THREE.CylinderGeometry(.8,.8,.2,16),yellow,[((i%3)-1)*5,-.5,-20-i*16],[Math.PI/2,0,0]));
+function road(dt){const v=dt*(boosting?55:28);deco.forEach(o=>{o.position.z+=v;o.rotation.y+=dt;if(o.position.z>44)o.position.z-=192});stripes.forEach(o=>{o.position.z+=v;if(o.position.z>50)o.position.z-=300});gold.forEach(c=>{c.position.z+=v;c.rotation.z+=dt*4;const hit=c.position.distanceTo(ship.position)<2.2;if(hit){score+=50;earn(50);beep(990)}if(hit||c.position.z>45){c.position.z-=170;c.position.x=(Math.floor(Math.random()*3)-1)*5}})}
+// name, sky, road, rail, neon, rocks, big planet, ring planet
+const THEMES=[['Blue Orbit',0x0a1a55,0x2b2f3a,0xc3cfe0,0x52c8ff,0x6b6f7c,0x3567a8,0x8a52c9],['Red Nebula',0x4a0b1c,0x3a2026,0xe0a89a,0xff5a3c,0x8a4038,0xb0452f,0xff9a52],['Green Galaxy',0x043a2a,0x14322a,0xa8e8c8,0x3dff9a,0x3f6b52,0x1f9a6a,0xc8e84a],['Purple Storm',0x2a0a52,0x241a3c,0xcdb4ff,0xc45cff,0x5a4680,0x6a3ad0,0xff5ac8],['Desert Planet',0x5a3208,0x6a4a28,0xf2d49a,0xffb020,0xa8743c,0xd8943a,0xb85a2a],['Ice World',0x3a7aa8,0x8fb4cc,0xffffff,0x9ff4ff,0xd8f0ff,0xbfe8ff,0x6aa8e8],['Lava Zone',0x2a0500,0x181010,0x4a3030,0xff3a00,0x2a1a18,0xd83a10,0xffc020],['Candy Cosmos',0x7a1f6a,0x4a2a6a,0xffc8ec,0xff6ad5,0x6ae0d0,0xff8ab8,0x6ad8ff],['Golden City',0x1a1402,0x2e2610,0xe8c050,0xffe060,0x9a7a28,0xc89a20,0xf0d878],['Black Void',0x000000,0x0c0c10,0x50505c,0xffffff,0x26262e,0x15151c,0xd02040]];
+const SHAPE=[new THREE.BoxGeometry(3,9,3),new THREE.ConeGeometry(2,9,5),new THREE.OctahedronGeometry(3),new THREE.TorusGeometry(2.6,.6,8,20),new THREE.IcosahedronGeometry(2.6,0)];
+const decoMat=M(0xffffff),deco=[];for(let i=0;i<16;i++)deco.push(mesh(scene,SHAPE[0],decoMat,[(i%2?1:-1)*15,-1,20-Math.floor(i/2)*24]));
+function theme(){const [,sky,rd,rl,neon,rk,p1,p2]=THEMES[wave-1];scene.background.setHex(sky);scene.fog.color.setHex(sky);asphalt.color.setHex(rd);rail.color.setHex(rl);blue.color.setHex(neon);rock.color.setHex(rk);planetBig.material.color.setHex(p1);planetBig.material.emissive.setHex(0);purple.material.color.setHex(p2);purple.material.emissive.setHex(0);decoMat.color.setHex(neon);decoMat.emissive.setHex(neon);decoMat.emissiveIntensity=.25;deco.forEach(o=>o.geometry=SHAPE[(wave-1)%5])}
+const base=[...ship.children],hulls=[null];
+for(const i of [1,2,3]){const g=new THREE.Group();ship.add(g);g.visible=false;hulls.push(g);const body=M([0,0xd81e34,0xe8a81e,0x2a2440][i]),glow=new THREE.MeshBasicMaterial({color:[0,0xff3048,0xffc22e,0xa24bff][i],side:THREE.DoubleSide});
+const fin=(pts,m)=>{const q=new THREE.BufferGeometry().setFromPoints(pts.map(a=>new THREE.Vector3(...a)));q.computeVertexNormals();mesh(g,q,m,[0,0,0])};
+const jet=x=>{mesh(g,new THREE.CylinderGeometry(.45,.6,1.4,10),darkMat,[x,0,2],[Math.PI/2,0,0]);mesh(g,new THREE.ConeGeometry(.35,2.6,10),glow,[x,0,4],[Math.PI/2,0,0])};
+mesh(g,new THREE.SphereGeometry(.6,12,8),darkMat,[0,i===2?1.1:.6,-1]);
+if(i===2){mesh(g,new THREE.BoxGeometry(3,1.5,5),body,[0,.1,0]);for(const k of [-1,1]){for(const z of [-1.3,1.3])mesh(g,new THREE.BoxGeometry(1.5,1.3,2),body,[k*2.4,0,z]);mesh(g,new THREE.BoxGeometry(.2,.3,4),glow,[k*3.2,.1,0]);jet(k*1.4)}}
+else{mesh(g,new THREE.ConeGeometry(1,6,i===1?4:6),body,[0,0,-.8],[-Math.PI/2,0,0]);for(const k of [-1,1]){if(i===1){fin([[k*.6,0,-1],[k*5,-.3,2.4],[k*.6,0,1.8]],body);fin([[k*1,.1,.6],[k*4,-.1,2],[k*1,.1,1.2]],glow);fin([[k*.8,.2,.8],[k*1.6,2,2.6],[k*.9,.2,2.2]],body)}else{fin([[k*.6,0,1.8],[k*4.6,0,.8],[k*3.2,0,-4.5]],body);fin([[k*2.6,.08,.4],[k*4.2,.08,.6],[k*3.2,.08,-4]],glow)}jet(k*.9)}}}
+function setShip(i){base.forEach(o=>o.visible=i===0);hulls.forEach((g,n)=>{if(g)g.visible=n===i})}
+const drops=[],KIND=[['coin',new THREE.CylinderGeometry(.9,.9,.25,18),0xffc22e],['crystal',new THREE.OctahedronGeometry(1),0x39b8ff],['medkit',new THREE.BoxGeometry(1.5,1.2,.7),0xe8354a],['bolt',new THREE.TetrahedronGeometry(1.1),0x8ff0ff]];
+function drop(pos){const k=Math.floor(Math.random()*4),o=mesh(scene,KIND[k][1],M(KIND[k][2],KIND[k][2]),[pos.x,pos.y,pos.z]);o.rotation.x=1.3;o.userData.k=k;drops.push(o)}
+function extras(dt){rocks.forEach(o=>{o.position.z+=dt*(boosting?40:14);o.rotation.x+=dt*.4;o.rotation.y+=dt*.3;if(o.position.z>50)o.position.z=-190});station.rotation.y+=dt*.12;planetBig.rotation.y+=dt*.01;cape.rotation.x=Math.sin(performance.now()/160)*.04;
+for(let i=drops.length-1;i>=0;i--){const d=drops[i],v=ship.position.clone().sub(d.position);d.rotation.y+=dt*3;d.position.addScaledVector(v.normalize(),dt*30);if(d.position.distanceTo(ship.position)<2.5){const k=d.userData.k;if(k===0){score+=100;earn(100)}if(k===1)score+=300;if(k===2)hull=Math.min(100,hull+20);if(k===3)energy=100;beep(990);scene.remove(d);drops.splice(i,1)}}
+el('hpbar').style.width=Math.max(0,hull)+'%';el('shbar').style.width=shield+'%';
+const c=el('radar').getContext('2d');c.clearRect(0,0,90,90);c.strokeStyle='#4aa8ff66';for(const R of [20,43]){c.beginPath();c.arc(45,45,R,0,7);c.stroke()}c.fillStyle='#fff';c.fillRect(43,62,4,7);c.fillStyle='#ff4560';for(const e of enemies){const x=45+(e.position.x-ship.position.x)*.6,y=65+(e.position.z-ship.position.z)*.33;c.fillRect(x-3,Math.max(4,y)-3,6,6)}}
+ship.position.set(0,0,30);
+// Enemy fighters
+const enemies=[], shots=[], enemyShots=[], debris=[];
+const enemyHull=new THREE.MeshStandardMaterial({color:0x9b4352,metalness:.65,roughness:.32});
+function makeEnemy(i){const g=new THREE.Group(),red=new THREE.MeshBasicMaterial({color:0xff2745});mesh(g,new THREE.OctahedronGeometry(1.2,0),enemyHull,[0,0,0]);mesh(g,new THREE.SphereGeometry(.45,12,10),red,[0,0,1.1]);for(const x of [-1,1])for(const y of [-1,1]){mesh(g,new THREE.BoxGeometry(2.6,.25,.6),darkMat,[x*1.5,y*.6,0],[0,0,x*y*.45]);mesh(g,new THREE.ConeGeometry(.22,1.6,5),enemyHull,[x*2.6,y*1.15,.7],[Math.PI/2,0,0])}g.position.set((Math.random()-.5)*12,0,-65-Math.random()*60);g.userData={hp:3,fire:1+Math.random()*2,phase:Math.random()*8};scene.add(g);enemies.push(g)}
+const el=id=>document.getElementById(id);
+const Q=["Which planet is closest to the Sun?|Mercury|Venus|Mars", "What is a galaxy?|A huge system of stars, gas and dust|A single large planet|A kind of comet", "Who was the first human in space?|Yuri Gagarin|Neil Armstrong|Rakesh Sharma", "What is the Big Bang theory about?|How the universe began to expand|How the Moon glows|How comets melt", "Which force keeps planets orbiting the Sun?|Gravity|Friction|Magnetism", "What is an exoplanet?|A planet outside our solar system|A dead star|A small moon", "What is the closest star to Earth?|The Sun|Sirius|Proxima Centauri", "Which is the largest planet?|Jupiter|Saturn|Neptune", "Which galaxy do we live in?|Milky Way|Andromeda|Triangulum", "What was India's first satellite?|Aryabhata|Bhaskara|Rohini", "About how old is the universe?|13.8 billion years|4.5 billion years|1 million years", "About how fast is light?|3 lakh km per second|3 thousand km per second|340 m per second", "What do we call the zone where water can stay liquid?|Habitable zone|Dead zone|Kuiper belt", "Which is the hottest planet?|Venus|Mercury|Mars", "Which planet is farthest from the Sun?|Neptune|Uranus|Saturn", "What can even light not escape?|A black hole|A nebula|A white dwarf", "Which ISRO mission landed near the Moon's south pole in 2023?|Chandrayaan-3|Mangalyaan|Aditya-L1", "Is the universe expanding or shrinking?|Expanding|Shrinking|Staying fixed", "Who proposed the theory of relativity?|Albert Einstein|Isaac Newton|Galileo", "Which moon of Jupiter likely hides an ocean?|Europa|Phobos|Deimos", "A light year measures what?|Distance|Time|Brightness", "Which planet is called the Red Planet?|Mars|Jupiter|Mercury", "What is a nebula?|A cloud of gas and dust in space|A broken planet|A type of rocket", "Who was the first person to walk on the Moon?|Neil Armstrong|Buzz Aldrin|Yuri Gagarin", "What is causing the universe's expansion to speed up called?|Dark energy|Dark matter|Gravity", "What happens to time near very strong gravity?|It runs slower|It runs faster|It runs backward", "Which moon of Saturn sprays water jets into space?|Enceladus|Titan|Rhea", "Which planet spins almost on its side?|Uranus|Earth|Jupiter", "Where is the asteroid belt?|Between Mars and Jupiter|Between Earth and Mars|Beyond Neptune", "What is a supernova?|An exploding star|A new planet|A meteor shower", "Who was the first Indian in space?|Rakesh Sharma|Kalpana Chawla|Vikram Sarabhai", "What is the faint leftover glow of the Big Bang?|Cosmic microwave background|Aurora|Zodiacal light", "What is a wormhole?|A theoretical shortcut through spacetime|A tunnel on the Moon|A small black rock", "What do most living things we know need?|Liquid water|Pure helium|Lava", "How many moons does Mars have?|2|1|4", "Which is the biggest moon in the solar system?|Ganymede|Titan|Our Moon", "What is Andromeda?|A galaxy|A planet|A comet", "What is India's Mars Orbiter Mission also called?|Mangalyaan|Chandrayaan|Gaganyaan", "What holds galaxies together but gives no light?|Dark matter|Starlight|Solar wind", "Why do astronauts in orbit float?|They are in free fall|There is zero gravity there|The ship has no air", "What is Mars's surface mostly coloured by?|Iron oxide|Copper|Sulphur", "A comet's tail points mostly which way?|Away from the Sun|Toward the Sun|Toward Earth", "What colour are the hottest stars?|Blue|Red|Yellow", "What is the ISS?|A space station orbiting Earth|A Mars rover|A telescope on the Moon", "Is the multiverse proven?|No, it is only a hypothesis|Yes, we have visited it|Yes, we have photos", "In E=mc\u00b2, what is c?|Speed of light|Charge|Heat", "Which Saturn moon has lakes of liquid methane?|Titan|Europa|Io", "Which planet has the most prominent rings?|Saturn|Mars|Venus", "What is at the centre of the Milky Way?|A supermassive black hole|A giant planet|Empty glass", "What is ISRO's first Sun-observing mission?|Aditya-L1|Astrosat|Chandrayaan-1", "Which two elements formed most in the early universe?|Hydrogen and helium|Iron and gold|Carbon and oxygen", "What is escape velocity from Earth, roughly?|11.2 km per second|1 km per second|300 km per second", "What did the Kepler telescope mainly search for?|Exoplanets|Asteroid mines|Radio stations", "How long does sunlight take to reach Earth?|About 8 minutes|About 8 seconds|About 8 hours", "How long does Earth take to orbit the Sun?|About 365 days|About 30 days|About 24 hours", "What powers the Sun?|Nuclear fusion|Burning coal|Nuclear fission", "Where is ISRO's main launch site?|Sriharikota|Jaisalmer|Shimla", "Edwin Hubble showed that distant galaxies are what?|Moving away from us|Standing still|Falling into the Sun", "What bends light around massive objects?|Gravitational lensing|Echo|Evaporation", "Has life been found beyond Earth yet?|No|Yes, on Mars|Yes, on Venus", "Which planet has a day longer than its year?|Venus|Mars|Saturn", "What is Pluto classified as?|Dwarf planet|Gas giant|Star", "What is a pulsar?|A spinning neutron star|A young planet|A type of comet", "Which was the first artificial satellite?|Sputnik 1|Apollo 11|Aryabhata", "What came first after the Big Bang?|A very hot, dense phase|Planets|Galaxies", "What is the edge of a black hole called?|Event horizon|Corona|Crater", "Which telescope launched in 2021 sees mainly infrared?|James Webb|Hubble|Galileo", "What is the tallest volcano in the solar system?|Olympus Mons|Mauna Kea|Everest", "What is the Sun's type?|Yellow dwarf star|Red supergiant|Neutron star", "What is India's human spaceflight programme?|Gaganyaan|Chandrayaan|Mangalyaan"];
+const CAT=['Solar System','Astronomy','Space Exploration','Cosmology','Astrophysics','Astrobiology','Fun Facts'];
+// name, stats, damage taken, energy refill, speed, firepower
+const PILOTS=[['Falcon X','Speed High · Shield Medium · Fire High',1,7,1.15,1.5],['Rogue Star','Speed Very High · Shield Low · Fire Very High',1.5,7,1.4,2],['Cargo Runner','Speed Medium · Shield High · Fire Low',.5,6,.85,1],['Void Phantom','Speed High · Shield Medium · Fire High',1,7,1.15,1.5]];
+function shipMenu(){const C=['#cfe0ff','#ff3048','#ffc22e','#a24bff'],D=['M50 4L58 34 96 52 60 50 56 60H44L40 50 4 52 42 34Z','M50 2L57 30 92 58 64 46 60 60 50 50 40 60 36 46 8 58 43 30Z','M36 8H64L70 20H82V56H66V62H34V56H18V20H30Z','M50 14L58 40 70 4 94 60 62 50 50 62 38 50 6 60 30 4 42 40Z'];
+panel('Choose your ship','',[...PILOTS.map((p,i)=>[p[0],()=>{solo=false;pilot=i;setShip(i);wave=1;cp=0;score=0;hull=shield=energy=100;go()}]),['Back',menu]]);el('modalBox').querySelectorAll('button').forEach((b,i)=>{if(i<4){b.style.borderColor=C[i];b.innerHTML=`<svg viewBox="0 0 100 64" width="90" height="58"><path d="${D[i]}" fill="${C[i]}"/></svg><br>${PILOTS[i][0]}<br><small>${PILOTS[i][1]}</small>`}})}
+const BOSS=[['Crystal Hydra',0x35e0b0],['Ember Wyrm',0xff7a22],['Void Kraken',0x8a4dff]];
+const SKY=[0x020611,0x14040c,0x06120f,0x100620,0x151003,0x02101c,0x170512,0x071407,0x0b0b1c,0x000000];
+let wave=1,cp=0,score=0,hull=100,shield=100,energy=100,paused=true,busy=false,pilot=0,name='Player',ac,solo=false,wait=0,coins=0,owned={p:0,c:[]};try{coins=Number(localStorage.getItem('veering-coins'))||0;owned=JSON.parse(localStorage.getItem('veering-owned'))||owned}catch(e){}
+function keep(){try{localStorage.setItem('veering-coins',coins);localStorage.setItem('veering-owned',JSON.stringify(owned))}catch(e){}}
+function earn(n){coins+=n;keep()}
+function beep(f){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch(e){}}
+function updateHud(){for(const [k,v] of [['score',score],['hull',hull],['shield',shield],['energy',energy]])el(k).textContent=Math.max(0,Math.round(v));el('missionName').textContent=`LV ${wave} ${THEMES[wave-1][0]}`;el('missionLine').textContent=`Checkpoint ${cp+1}/7`;el('wallet').textContent=coins}
+function panel(title,msg,buttons,extra=''){paused=true;keys={};move.x=move.y=0;boosting=false;roll=0;drag=false;el('modalBox').innerHTML=`<h2>${title}</h2><p>${msg}</p>${extra}`;for(const [label,fn] of buttons){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{beep(520);fn()};el('modalBox').appendChild(b)}el('modal').style.display='grid'}
+function resume(){el('modal').style.display='none';paused=false}
+function clearAll(){gate.visible=false;for(const a of [enemies,shots,enemyShots]){a.forEach(o=>scene.remove(o));a.length=0}}
+function spawnWave(){clearAll();busy=false;wait=0;theme();
+ if(cp===6){const [n,c]=BOSS[(wave-1)%3];const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.35,flatShading:true});mesh(g,new THREE.IcosahedronGeometry(2,0),m,[0,0,0]);for(let i=0;i<6;i++){const a=i*Math.PI/3;mesh(g,new THREE.ConeGeometry(.5,3,5),m,[Math.cos(a)*2.8,Math.sin(a)*2.8,0],[0,0,a-Math.PI/2])}g.position.set(0,0,-60);g.userData={hp:10+wave*3,fire:1,phase:0,boss:true};scene.add(g);enemies.push(g)}
+ else for(let i=0;i<2+Math.floor(wave/3);i++)makeEnemy(i);updateHud()}
+function go(){if(solo){clearAll();updateHud();return quiz()}spawnWave();if(cp===6)panel('Boss: '+BOSS[(wave-1)%3][0],'Keep firing until it breaks apart.',[['Fight',resume]]);else resume()}
+function quiz(){let used=[];try{used=JSON.parse(localStorage.getItem('veering-used'))||[]}catch(e){}const all=[...Array(10).keys()].map(i=>i*7+cp);let free=all.filter(i=>!used.includes(i));if(!free.length){used=used.filter(i=>!all.includes(i));free=all}const n=free[Math.floor(Math.random()*free.length)];try{localStorage.setItem('veering-used',JSON.stringify([...used,n]))}catch(e){}const [q,...o]=Q[n].split('|');const right=o[0];o.sort(()=>Math.random()-.5);panel(CAT[cp]+' checkpoint',q,o.map(a=>[a,()=>{const ok=a===right;if(ok){earn(200);score+=500;shield=100;hull=Math.min(100,hull+15)}updateHud();panel(ok?'Correct! +500':'Not correct',ok?'Shield restored.':'Right answer: '+right,[['Continue',next]])}]))}
+function next(){cp++;if(cp<7)return go();cp=0;score+=1000;if(wave===10)return finish('You win!');wave++;panel('Level cleared','+1000. Level '+wave+' is next.',[['Start level '+wave,go],['Main menu',menu]])}
+let memory=[];function scores(){try{return JSON.parse(localStorage.getItem('veering-scores'))||memory}catch(e){return memory}}
+function save(){if(!score)return;memory=[...scores(),{n:name,s:score}].sort((a,b)=>b.s-a.s).slice(0,8);try{localStorage.setItem('veering-scores',JSON.stringify(memory))}catch(e){}}
+function board(){const esc=t=>String(t).replace(/[<&]/g,'');panel('Scoreboard',scores().map((x,i)=>`${i+1}. ${esc(x.n)}: ${Number(x.s)}`).join('<br>')||'No scores yet. Play a game.',[['Back',menu]])}
+function finish(t){save();panel(t,name+', your score is '+score,[['Main menu',menu]])}
+const PLANETS=[['Mercury','Suraj ke sabse paas aur sabse chhota planet.','#a9a29a'],['Venus','Sabse garam planet. Iska ek din iske ek saal se lamba hai.','#e8b45a'],['Earth','Ab tak jeevan wala ek hi gyaat planet.','#3f86e0'],['Mars','Iron oxide ki wajah se laal. Yahan Olympus Mons volcano hai.','#d0563a'],['Jupiter','Sabse bada planet. Ganymede iska chand hai.','#d9a878'],['Saturn','Iske rings sabse saaf dikhte hain. Titan iska sabse bada chand hai.','#e3c67a'],['Uranus','Ye lagbhag karwat par ghoomta hai.','#8fdce0'],['Neptune','Suraj se sabse door planet.','#4666e0']];
+const CARDS=[['Black Hole','Iski gravity se light bhi nahi bach sakti. Kinare ko event horizon kehte hain.'],['Chandrayaan-3','2023 mein Chand ke south pole ke paas utra.'],['Mangalyaan','India ka Mars Orbiter Mission.'],['Aditya-L1','ISRO ka pehla Sun observation mission.'],['Aryabhata','India ka pehla satellite.'],['Gaganyaan','India ka human spaceflight programme.'],['Milky Way','Hamari galaxy. Iske beech mein supermassive black hole hai.'],['Supernova','Taare ka zabardast visphot.'],['Pulsar','Tezi se ghoomta neutron star.'],['James Webb','2021 mein launch hua infrared telescope.']];
+function yatra(){const n=owned.p;panel('Planet Yatra','Coins: '+coins+'<br>Planets: '+n+'/8',[...(n<8?[['Fuel bharo (1000 coins): '+PLANETS[n][0],()=>{if(coins<1000)return panel('Coins kam hain','Road ke coins uthao ya sahi jawab do.',[['Back',yatra]]);coins-=1000;owned.p++;keep();beep(880);yatra()}]]:[]),['Back',menu]],PLANETS.slice(0,n).map(([a,f,c])=>`<p><span style="display:inline-block;width:26px;height:26px;border-radius:50%;background:${c};vertical-align:middle"></span> <b>${a}</b><br>${f}</p>`).join(''))}
+function museum(){panel('Space Museum','Coins: '+coins+'<br>Cards: '+owned.c.length+'/10',[...CARDS.map(([a],i)=>[owned.c.includes(i)?'✔ '+a:'🔒 '+a+' (200 coins)',()=>{if(!owned.c.includes(i)){if(coins<200)return panel('Coins kam hain','Road ke coins uthao ya sahi jawab do.',[['Back',museum]]);coins-=200;owned.c.push(i);keep()}panel(a,CARDS[i][1],[['Back',museum]])}]),['Back',menu]])}
+function menu(){clearAll();panel('VEERING','Developer: Jayveer<br>10 levels, 7 checkpoints each',[['Play: choose ship',()=>{name=el('pname').value.trim()||'Player';shipMenu()}],['Quiz khelo (bina ladai)',()=>{name=el('pname').value.trim()||'Player';solo=true;wave=1;cp=0;score=0;hull=shield=energy=100;go()}],['Planet Yatra',yatra],['Space Museum',museum],['Scoreboard',board],['How to play',()=>panel('How to play','Stick or WASD to move. FIRE or Space to shoot. BOOST or Shift. Clear enemies, then answer the question.',[['Back',menu]])]],'<input id="pname" maxlength="14" placeholder="Your name">')}
+function shoot(){if(paused||energy<2)return;energy=Math.max(0,energy-2);let b=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),new THREE.MeshBasicMaterial({color:0x58eaff}));b.position.copy(ship.position).add(new THREE.Vector3(0,0,-3.1).applyQuaternion(ship.quaternion));b.userData={v:new THREE.Vector3(0,0,-150).applyQuaternion(ship.quaternion),life:2.4};scene.add(b);shots.push(b);beep(760);updateHud()}
+let keys={},move={x:0,y:0},yaw=0,pitch=0,roll=0,boosting=false;window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();shoot()}if(e.code==='ShiftLeft'||e.code==='ShiftRight')boosting=true});window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')boosting=false});
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')shoot()});
+let drag=false,lx=0,ly=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){drag=true;lx=e.clientX;ly=e.clientY}});window.addEventListener('pointerup',()=>drag=false);window.addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lx)*.003;pitch=Math.max(-.65,Math.min(.65,pitch+(e.clientY-ly)*.003));lx=e.clientX;ly=e.clientY}});
+const stick=el('stick'),nub=el('nub');let stickOn=false;stick.addEventListener('pointerdown',e=>{stickOn=true;stick.setPointerCapture(e.pointerId);stickMove(e)});stick.addEventListener('pointermove',e=>{if(stickOn)stickMove(e)});stick.addEventListener('pointerup',()=>{stickOn=false;move.x=move.y=0;nub.style.transform='translate(0,0)'});function stickMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,len=Math.hypot(dx,dy),max=38;if(len>max){dx*=max/len;dy*=max/len}move.x=dx/max;move.y=-dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+el('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});el('boost').onpointerdown=()=>boosting=true;el('boost').onpointerup=()=>boosting=false;el('rollL').onpointerdown=()=>roll=1;el('rollL').onpointerup=()=>roll=0;el('rollR').onpointerdown=()=>roll=-1;el('rollR').onpointerup=()=>roll=0;
+el('pause').onclick=()=>{if(!paused)panel('Paused','',[['Resume',resume],['Main menu',()=>{save();menu()}]])};
+function explode(pos){for(let i=0;i<8;i++){let d=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.18,7,6),new THREE.MeshBasicMaterial({color:[0xffa34d,0x52dfff,0xff476e][i%3]}));d.position.copy(pos);d.userData={v:new THREE.Vector3((Math.random()-.5)*25,(Math.random()-.5)*25,(Math.random()-.5)*25),life:.7+Math.random()*.5};scene.add(d);debris.push(d)}}
+function hitPlayer(){if(paused)return;const k=PILOTS[pilot][2];beep(120);if(shield>0)shield=Math.max(0,shield-12*k);else hull=Math.max(0,hull-8*k);updateHud();if(hull<=0)panel('Ship disabled','Score: '+score,[['Retry this checkpoint',()=>{hull=shield=energy=100;go()}],['Save score and exit',()=>finish('Game over')]])}
+for(const [id,d] of [['left',-1],['right',1]]){const b=el(id);b.onpointerdown=()=>move.x=d;b.onpointerup=b.onpointercancel=b.onpointerleave=()=>move.x=0}
+addEventListener('contextmenu',e=>e.preventDefault());
+camera.position.set(0,5,45);menu();
+for(const id of ['stick','boost','rollL','rollR'])el(id).addEventListener('pointercancel',()=>{stickOn=false;move.x=move.y=0;boosting=false;roll=0;nub.style.transform='translate(0,0)'});
+let clock=new THREE.Clock(),enemyFireClock=0;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(!paused){
+ let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+move.x;
+ let iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+move.y;
+ ix=Math.max(-1,Math.min(1,ix));iy=Math.max(-1,Math.min(1,iy));
+ ship.position.x+=ix*PILOTS[pilot][4]*(boosting?42:25)*dt;ship.position.y+=iy*(boosting?34:20)*dt;ship.position.x=THREE.MathUtils.clamp(ship.position.x,-7,7);ship.position.y=0;
+ ship.rotation.z=THREE.MathUtils.lerp(ship.rotation.z,-ix*.42+(keys.KeyQ?1:keys.KeyE?-1:roll)*.55,.1);ship.rotation.x=THREE.MathUtils.lerp(ship.rotation.x,iy*.2,.1);ship.rotation.y=THREE.MathUtils.lerp(ship.rotation.y,-ix*.22,.08);
+ energy=Math.min(100,energy+dt*PILOTS[pilot][3]);shield=Math.min(100,shield+dt*1.4);
+ for(let i=shots.length-1;i>=0;i--){let b=shots[i];b.position.addScaledVector(b.userData.v,dt);b.userData.life-=dt;if(b.userData.life<=0){scene.remove(b);shots.splice(i,1);continue}for(let j=enemies.length-1;j>=0;j--){let en=enemies[j];if(b.position.distanceTo(en.position)<(en.userData.boss?5:3)){en.userData.hp-=PILOTS[pilot][5];scene.remove(b);shots.splice(i,1);if(en.userData.hp<=0){explode(en.position);scene.remove(en);enemies.splice(j,1);drop(en.position);score+=en.userData.boss?2000:250;beep(220);updateHud()}break}}}
+ for(let i=0;i<enemies.length;i++){let en=enemies[i];en.userData.phase+=dt;en.position.x+=Math.sin(en.userData.phase*1.3)*dt*5;en.position.y=0;en.position.z+=dt*(boosting?23:13);if(en.userData.boss)en.position.z=Math.min(en.position.z,ship.position.z-45);if(en.position.z>ship.position.z+14){en.position.set((Math.random()-.5)*12,0,-90-Math.random()*40)}en.lookAt(ship.position);en.userData.fire-=dt;if(en.userData.fire<=0){en.userData.fire=(en.userData.boss?1.2:2.8)-wave*.07+Math.random();let b=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshBasicMaterial({color:0xff5374}));b.position.copy(en.position);b.userData={v:ship.position.clone().sub(en.position).normalize().multiplyScalar(38),life:3};scene.add(b);enemyShots.push(b)}if(en.position.distanceTo(ship.position)<4){explode(en.position);scene.remove(en);enemies.splice(i,1);i--;hitPlayer()}}
+ for(let i=enemyShots.length-1;i>=0;i--){let b=enemyShots[i];b.position.addScaledVector(b.userData.v,dt);b.userData.life-=dt;if(b.userData.life<=0){scene.remove(b);enemyShots.splice(i,1)}else if(b.position.distanceTo(ship.position)<2.4){scene.remove(b);enemyShots.splice(i,1);hitPlayer()}}
+ for(let i=debris.length-1;i>=0;i--){let d=debris[i];d.position.addScaledVector(d.userData.v,dt);d.userData.life-=dt;d.scale.multiplyScalar(.97);if(d.userData.life<=0){scene.remove(d);debris.splice(i,1)}}
+ wait+=dt;if(!busy&&!paused&&(gate.visible||(cp===6?enemies.length===0:wait>6||enemies.length===0))){if(!gate.visible){label(cp+1);gate.position.set(0,0,ship.position.z-75);gate.visible=true}gate.position.z+=dt*(boosting?45:24);if(gate.position.z>ship.position.z-2){gate.visible=false;busy=true;quiz()}}
+ extras(dt);road(dt);stars.position.z+=dt*(boosting?38:12);if(stars.position.z>300)stars.position.z=-300;
+ camera.position.lerp(new THREE.Vector3(ship.position.x*.7,ship.position.y+4.5,ship.position.z+13),.08);camera.lookAt(ship.position.x,ship.position.y,ship.position.z-18);
+ el('objective').innerHTML=`HOSTILES: <b>${enemies.length}</b>`;
+ updateHud();
+}renderer.render(scene,camera)}
+animate();window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
